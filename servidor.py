@@ -8,7 +8,7 @@ clientes = {}
 lock = threading.Lock()
 
 # Lista simulada de usuarios válidos
-usuarios_validos = ["Juan", "Maria", "Carlos"]
+usuarios_validos = ["Juan", "Nicolas", "Carlos"]
 
 def broadcast(mensaje, remitente=None):
     with lock:
