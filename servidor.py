@@ -1,58 +1,67 @@
 import socket
 import threading
 
-HOST = "0.0.0.0" # Escuchar en todas las interfaces
-PORT = 5000 # Puerto para el chat
+HOST = "0.0.0.0"
+PORT = 5000
 
-# Diccionario para almacenar clientes conectados
 clientes = {}
-# Lock para sincronizar el acceso a la lista de clientes
 lock = threading.Lock()
 
-# Función para enviar un mensaje a todos los clientes excepto el remitente
+# Lista simulada de usuarios válidos
+usuarios_validos = ["Juan", "Maria", "Carlos"]
+
 def broadcast(mensaje, remitente=None):
     with lock:
         for cliente in list(clientes.keys()):
             if cliente != remitente:
                 try:
-                    cliente.sendall(mensaje.encode())
+                    cliente.sendall((mensaje + "\n").encode())
                 except:
                     cliente.close()
                     del clientes[cliente]
 
-# Función para manejar la conexión de cada cliente
 def manejar_cliente(conn, addr):
     nombre = None
+    autenticado = False
+
     try:
         while True:
             data = conn.recv(1024).decode().strip()
             if not data:
                 break
 
-            if data.startswith("JOIN "):
-                nombre = data[5:]
-                with lock:
-                    clientes[conn] = nombre
-                # Notificar a todos los clientes que un nuevo usuario se ha unido
-                print(f"{nombre} conectado desde {addr}")
-                # Enviar mensaje de bienvenida al nuevo cliente
-                broadcast(f"{nombre} se ha unido al chat", conn)
+            # 🔹 LOGIN estilo HTTP
+            if data.startswith("LOGIN "):
+                nombre = data[6:]
 
-            # Si el cliente envía un mensaje, lo retransmitimos a los demás
+                if nombre in usuarios_validos:
+                    conn.sendall("200 OK\n".encode())
+                    autenticado = True
+                    with lock:
+                        clientes[conn] = nombre
+                    print(f"{nombre} autenticado desde {addr}")
+                else:
+                    conn.sendall("401 ERROR\n".encode())
+
+            # 🔹 Envío de mensajes solo si está autenticado
             elif data.startswith("MSG "):
-                texto = data[4:]
-                if nombre:
-                    broadcast(f"{nombre}: {texto}", conn)
+                if not autenticado:
+                    conn.sendall("403 FORBIDDEN\n".encode())
+                    continue
 
-            # Si el cliente envía "EXIT", lo desconectamos
+                texto = data[4:]
+                broadcast(f"{nombre}: {texto}", conn)
+
+            # 🔹 Salir
             elif data == "EXIT":
                 break
 
-    # Si ocurre un error (como desconexión inesperada), simplemente salimos del bucle            
+            else:
+                conn.sendall("400 BAD REQUEST\n".encode())
+
     except:
-        pass
-    
-    # Finalmente, aseguramos que el cliente se desconecte correctamente y se elimine de la lista de clientes
+        conn.sendall("500 INTERNAL SERVER ERROR\n".encode())
+
     finally:
         with lock:
             if conn in clientes:
@@ -60,14 +69,14 @@ def manejar_cliente(conn, addr):
                 del clientes[conn]
         conn.close()
 
-# Iniciar servidor
+
+# 🔹 Iniciar servidor
 server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 server.bind((HOST, PORT))
 server.listen()
-# Imprimir mensaje de que el servidor está listo
+
 print(f"Servidor escuchando en el puerto {PORT}...")
 
-# Aceptar conexiones entrantes y manejar cada cliente en un hilo separado
 while True:
     conn, addr = server.accept()
     threading.Thread(target=manejar_cliente, args=(conn, addr), daemon=True).start()
