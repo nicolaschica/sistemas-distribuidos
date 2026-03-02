@@ -30,7 +30,7 @@ def manejar_cliente(conn, addr):
             if not data:
                 break
 
-            # 🔹 LOGIN estilo HTTP
+            # LOGIN estilo HTTP
             if data.startswith("LOGIN "):
                 nombre = data[6:]
 
@@ -43,7 +43,7 @@ def manejar_cliente(conn, addr):
                 else:
                     conn.sendall("401 ERROR\n".encode())
 
-            # 🔹 Envío de mensajes solo si está autenticado
+            # Envío de mensajes solo si está autenticado
             elif data.startswith("MSG "):
                 if not autenticado:
                     conn.sendall("403 FORBIDDEN\n".encode())
@@ -52,7 +52,7 @@ def manejar_cliente(conn, addr):
                 texto = data[4:]
                 broadcast(f"{nombre}: {texto}", conn)
 
-            # 🔹 Salir
+            # Salir
             elif data == "EXIT":
                 break
 
@@ -70,7 +70,7 @@ def manejar_cliente(conn, addr):
         conn.close()
 
 
-# 🔹 Iniciar servidor
+# Iniciar servidor
 server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 server.bind((HOST, PORT))
 server.listen()

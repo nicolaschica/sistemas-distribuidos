@@ -1,7 +1,7 @@
 import socket
 import threading
 
-IP_SERVIDOR = "192.168.1.13"  # Cambia por la IP del servidor
+IP_SERVIDOR = "192.168.56.1"  # Cambia por la IP del servidor
 PORT = 5000
 
 def recibir(sock):
