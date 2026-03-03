@@ -19,7 +19,7 @@ def recibir(sock):
 cliente = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 cliente.connect((IP_SERVIDOR, PORT))
 
-# 🔹 LOGIN
+# LOGIN
 usuario = input("Ingresa tu usuario: ")
 cliente.sendall(f"LOGIN {usuario}".encode())
 
